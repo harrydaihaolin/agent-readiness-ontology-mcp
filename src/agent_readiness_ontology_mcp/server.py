@@ -104,6 +104,96 @@ def bootstrap_propose_action_intent_types(
     return env.model_dump(mode="json")
 
 
+def list_object_types(path: str) -> dict[str, Any]:
+    """Return ratified ObjectType declarations."""
+    from agent_readiness.ontology.runtime import list_object_types as _impl
+
+    return {"object_types": _impl(Path(path).expanduser().resolve())}
+
+
+def query_objects(
+    path: str,
+    object_type: str,
+    where: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Return ratified ObjectInstances filtered by type and optional property values."""
+    from agent_readiness.ontology.runtime import query_objects as _impl
+
+    return {
+        "objects": _impl(
+            Path(path).expanduser().resolve(),
+            object_type=object_type,
+            where=where,
+        )
+    }
+
+
+def list_links(
+    path: str,
+    from_id: str | None = None,
+    to_id: str | None = None,
+    link_type: str | None = None,
+) -> dict[str, Any]:
+    """Return ratified LinkInstances filtered by from/to/type."""
+    from agent_readiness.ontology.runtime import list_links as _impl
+
+    return {
+        "links": _impl(
+            Path(path).expanduser().resolve(),
+            from_id=from_id,
+            to_id=to_id,
+            link_type=link_type,
+        )
+    }
+
+
+def get_object(path: str, object_id: str) -> dict[str, Any]:
+    """Return a single ratified ObjectInstance by id."""
+    from agent_readiness.ontology.runtime import get_object as _impl
+
+    return {"object": _impl(Path(path).expanduser().resolve(), object_id)}
+
+
+def list_interfaces(path: str) -> dict[str, Any]:
+    """Return declared InterfaceType definitions."""
+    from agent_readiness.ontology.runtime import list_interfaces as _impl
+
+    return {"interfaces": _impl(Path(path).expanduser().resolve())}
+
+
+def which_interfaces(path: str, object_id: str) -> dict[str, Any]:
+    """Return interface claims for a ratified ObjectInstance."""
+    from agent_readiness.ontology.runtime import which_interfaces as _impl
+
+    return {
+        "interfaces": _impl(Path(path).expanduser().resolve(), object_id)
+    }
+
+
+def list_functions(path: str) -> dict[str, Any]:
+    """Return declared FunctionType definitions and implementation status."""
+    from agent_readiness.ontology.runtime import list_functions as _impl
+
+    return {"functions": _impl(Path(path).expanduser().resolve())}
+
+
+def invoke_function(
+    path: str,
+    function_name: str,
+    arguments: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Invoke an ontology function implementation."""
+    from agent_readiness.ontology.runtime import invoke_function as _impl
+
+    return {
+        "result": _impl(
+            Path(path).expanduser().resolve(),
+            function_name,
+            **(arguments or {}),
+        )
+    }
+
+
 TOOL_REGISTRY: dict[str, Any] = {
     "bootstrap_init": bootstrap_init,
     "bootstrap_propose_object_instances": bootstrap_propose_object_instances,
@@ -111,6 +201,14 @@ TOOL_REGISTRY: dict[str, Any] = {
     "bootstrap_propose_interface_claims": bootstrap_propose_interface_claims,
     "bootstrap_propose_function_implementations": bootstrap_propose_function_implementations,
     "bootstrap_propose_action_intent_types": bootstrap_propose_action_intent_types,
+    "list_object_types": list_object_types,
+    "query_objects": query_objects,
+    "list_links": list_links,
+    "get_object": get_object,
+    "list_interfaces": list_interfaces,
+    "which_interfaces": which_interfaces,
+    "list_functions": list_functions,
+    "invoke_function": invoke_function,
 }
 
 _TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -130,6 +228,129 @@ _TOOL_DESCRIPTIONS: dict[str, str] = {
     "bootstrap_propose_action_intent_types": (
         "Detect Actions from CI workflows; emit Intent Type templates."
     ),
+    "list_object_types": "Return ratified ObjectType declarations.",
+    "query_objects": (
+        "Return ratified ObjectInstances filtered by type and optional property values."
+    ),
+    "list_links": "Return ratified LinkInstances filtered by from/to/type.",
+    "get_object": "Return a single ratified ObjectInstance by id.",
+    "list_interfaces": "Return declared InterfaceType definitions.",
+    "which_interfaces": "Return interface claims for a ratified ObjectInstance.",
+    "list_functions": (
+        "Return declared FunctionType definitions and implementation status."
+    ),
+    "invoke_function": "Invoke an ontology function implementation.",
+}
+
+_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
+    "bootstrap_init": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "profile": {"type": "string", "default": "workspace"},
+        },
+        "required": ["path"],
+    },
+    "bootstrap_propose_object_instances": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "object_type": {"type": "string"},
+        },
+        "required": ["path", "object_type"],
+    },
+    "bootstrap_propose_link_instances": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "link_type": {"type": "string"},
+            "min_ratified_pct": {"type": "number", "default": 0.8},
+        },
+        "required": ["path", "link_type"],
+    },
+    "bootstrap_propose_interface_claims": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "interface": {"type": "string"},
+        },
+        "required": ["path", "interface"],
+    },
+    "bootstrap_propose_function_implementations": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "function_type": {"type": "string"},
+        },
+        "required": ["path", "function_type"],
+    },
+    "bootstrap_propose_action_intent_types": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "scope": {"type": "string", "default": "all"},
+        },
+        "required": ["path"],
+    },
+    "list_object_types": {
+        "type": "object",
+        "properties": {"path": {"type": "string"}},
+        "required": ["path"],
+    },
+    "query_objects": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "object_type": {"type": "string"},
+            "where": {"type": "object"},
+        },
+        "required": ["path", "object_type"],
+    },
+    "list_links": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "from_id": {"type": "string"},
+            "to_id": {"type": "string"},
+            "link_type": {"type": "string"},
+        },
+        "required": ["path"],
+    },
+    "get_object": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "object_id": {"type": "string"},
+        },
+        "required": ["path", "object_id"],
+    },
+    "list_interfaces": {
+        "type": "object",
+        "properties": {"path": {"type": "string"}},
+        "required": ["path"],
+    },
+    "which_interfaces": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "object_id": {"type": "string"},
+        },
+        "required": ["path", "object_id"],
+    },
+    "list_functions": {
+        "type": "object",
+        "properties": {"path": {"type": "string"}},
+        "required": ["path"],
+    },
+    "invoke_function": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "function_name": {"type": "string"},
+            "arguments": {"type": "object", "default": {}},
+        },
+        "required": ["path", "function_name"],
+    },
 }
 
 
@@ -188,6 +409,65 @@ def serve(transport: str = "stdio") -> None:
             indent=2,
         )
 
+    @server.tool(name="list_object_types")
+    def list_object_types_tool(path: str) -> str:
+        """Return ratified ObjectType declarations."""
+        return json.dumps(list_object_types(path), indent=2)
+
+    @server.tool(name="query_objects")
+    def query_objects_tool(
+        path: str,
+        object_type: str,
+        where: dict[str, Any] | None = None,
+    ) -> str:
+        """Return ratified ObjectInstances filtered by type and optional property values."""
+        return json.dumps(query_objects(path, object_type, where=where), indent=2)
+
+    @server.tool(name="list_links")
+    def list_links_tool(
+        path: str,
+        from_id: str | None = None,
+        to_id: str | None = None,
+        link_type: str | None = None,
+    ) -> str:
+        """Return ratified LinkInstances filtered by from/to/type."""
+        return json.dumps(
+            list_links(path, from_id=from_id, to_id=to_id, link_type=link_type),
+            indent=2,
+        )
+
+    @server.tool(name="get_object")
+    def get_object_tool(path: str, object_id: str) -> str:
+        """Return a single ratified ObjectInstance by id."""
+        return json.dumps(get_object(path, object_id), indent=2)
+
+    @server.tool(name="list_interfaces")
+    def list_interfaces_tool(path: str) -> str:
+        """Return declared InterfaceType definitions."""
+        return json.dumps(list_interfaces(path), indent=2)
+
+    @server.tool(name="which_interfaces")
+    def which_interfaces_tool(path: str, object_id: str) -> str:
+        """Return interface claims for a ratified ObjectInstance."""
+        return json.dumps(which_interfaces(path, object_id), indent=2)
+
+    @server.tool(name="list_functions")
+    def list_functions_tool(path: str) -> str:
+        """Return declared FunctionType definitions and implementation status."""
+        return json.dumps(list_functions(path), indent=2)
+
+    @server.tool(name="invoke_function")
+    def invoke_function_tool(
+        path: str,
+        function_name: str,
+        arguments: dict[str, Any] | None = None,
+    ) -> str:
+        """Invoke an ontology function implementation."""
+        return json.dumps(
+            invoke_function(path, function_name, arguments=arguments),
+            indent=2,
+        )
+
     if transport != "stdio":
         raise ValueError(f"unsupported transport: {transport!r}")
     server.run()
@@ -195,11 +475,21 @@ def serve(transport: str = "stdio") -> None:
 
 __all__ = [
     "TOOL_REGISTRY",
+    "_TOOL_DESCRIPTIONS",
+    "_TOOL_SCHEMAS",
     "bootstrap_init",
     "bootstrap_propose_action_intent_types",
     "bootstrap_propose_function_implementations",
     "bootstrap_propose_interface_claims",
     "bootstrap_propose_link_instances",
     "bootstrap_propose_object_instances",
+    "get_object",
+    "invoke_function",
+    "list_functions",
+    "list_interfaces",
+    "list_links",
+    "list_object_types",
+    "query_objects",
     "serve",
+    "which_interfaces",
 ]

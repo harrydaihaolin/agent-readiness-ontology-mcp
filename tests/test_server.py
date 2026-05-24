@@ -14,7 +14,22 @@ def test_registry_has_six_bootstrap_tools():
         "bootstrap_propose_function_implementations",
         "bootstrap_propose_action_intent_types",
     }
-    assert set(TOOL_REGISTRY) == expected
+    assert expected.issubset(set(TOOL_REGISTRY))
+
+
+def test_registry_has_eight_runtime_tools():
+    runtime = {
+        "list_object_types",
+        "query_objects",
+        "list_links",
+        "get_object",
+        "list_interfaces",
+        "which_interfaces",
+        "list_functions",
+        "invoke_function",
+    }
+    assert runtime.issubset(set(TOOL_REGISTRY))
+    assert len(TOOL_REGISTRY) == 14
 
 
 def test_registry_entries_are_callable():
