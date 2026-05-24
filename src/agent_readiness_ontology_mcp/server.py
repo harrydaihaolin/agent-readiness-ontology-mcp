@@ -259,6 +259,32 @@ def list_active_intents(path: str) -> dict[str, Any]:
     return {"intents": _impl(Path(path).expanduser().resolve())}
 
 
+def ontology_drift_propose_pr(
+    path: str,
+    manifest: str,
+    dry_run: bool = True,
+    skip_gh: bool = True,
+) -> dict[str, Any]:
+    """Compute drift then propose a PR against the manifest repo (dry-run by default)."""
+    from agent_readiness.ontology.drift.detect import detect_drift
+    from agent_readiness.ontology.drift.propose_pr import propose_pr_for_drift
+
+    report = detect_drift(Path(path).expanduser().resolve())
+    result = propose_pr_for_drift(
+        report=report,
+        manifest_repo=Path(manifest).expanduser().resolve(),
+        dry_run=dry_run,
+        skip_gh=skip_gh,
+    )
+    return {
+        "severity_level": report.severity_level,
+        "severity_score": report.severity_score,
+        "pr_url": result.pr_url,
+        "branch": result.branch,
+        "yaml_diff": result.yaml_diff,
+    }
+
+
 TOOL_REGISTRY: dict[str, Any] = {
     "bootstrap_init": bootstrap_init,
     "bootstrap_propose_object_instances": bootstrap_propose_object_instances,
@@ -279,6 +305,7 @@ TOOL_REGISTRY: dict[str, Any] = {
     "advance_intent": advance_intent,
     "query_intent": query_intent,
     "list_active_intents": list_active_intents,
+    "ontology_drift_propose_pr": ontology_drift_propose_pr,
 }
 
 _TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -315,6 +342,9 @@ _TOOL_DESCRIPTIONS: dict[str, str] = {
     "advance_intent": "Advance one intent step (dry-run by default).",
     "query_intent": "Query consolidated intent state from the ledger.",
     "list_active_intents": "List intents that still have pending steps.",
+    "ontology_drift_propose_pr": (
+        "Compute drift then propose a PR against the manifest repo (dry-run by default)."
+    ),
 }
 
 _TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
@@ -468,6 +498,16 @@ _TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         "type": "object",
         "properties": {"path": {"type": "string"}},
         "required": ["path"],
+    },
+    "ontology_drift_propose_pr": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "manifest": {"type": "string"},
+            "dry_run": {"type": "boolean", "default": True},
+            "skip_gh": {"type": "boolean", "default": True},
+        },
+        "required": ["path", "manifest"],
     },
 }
 
@@ -632,6 +672,19 @@ def serve(transport: str = "stdio") -> None:
         """List intents that still have pending steps."""
         return json.dumps(list_active_intents(path), indent=2)
 
+    @server.tool(name="ontology_drift_propose_pr")
+    def ontology_drift_propose_pr_tool(
+        path: str,
+        manifest: str,
+        dry_run: bool = True,
+        skip_gh: bool = True,
+    ) -> str:
+        """Compute drift then propose a PR against the manifest repo (dry-run by default)."""
+        return json.dumps(
+            ontology_drift_propose_pr(path, manifest, dry_run=dry_run, skip_gh=skip_gh),
+            indent=2,
+        )
+
     if transport != "stdio":
         raise ValueError(f"unsupported transport: {transport!r}")
     server.run()
@@ -656,6 +709,7 @@ __all__ = [
     "list_interfaces",
     "list_links",
     "list_object_types",
+    "ontology_drift_propose_pr",
     "query_intent",
     "query_objects",
     "record_intent",

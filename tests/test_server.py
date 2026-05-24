@@ -41,7 +41,12 @@ def test_registry_has_five_action_tools():
         "list_active_intents",
     }
     assert action.issubset(set(TOOL_REGISTRY))
-    assert len(TOOL_REGISTRY) == 19
+    assert len(TOOL_REGISTRY) >= 19
+
+
+def test_drift_propose_pr_in_registry():
+    assert "ontology_drift_propose_pr" in TOOL_REGISTRY
+    assert len(TOOL_REGISTRY) == 20
 
 
 def test_registry_entries_are_callable():
