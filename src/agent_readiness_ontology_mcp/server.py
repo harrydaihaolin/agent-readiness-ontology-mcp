@@ -194,6 +194,71 @@ def invoke_function(
     }
 
 
+def apply_action(
+    path: str,
+    action_id: str,
+    args: dict[str, Any] | None = None,
+    dry_run: bool = True,
+) -> dict[str, Any]:
+    """Apply a declared ActionType (dry-run by default)."""
+    from agent_readiness.ontology.runtime import apply_action as _impl
+
+    return _impl(
+        Path(path).expanduser().resolve(),
+        action_id,
+        args or {},
+        dry_run=dry_run,
+    )
+
+
+def record_intent(
+    path: str,
+    intent_type: str,
+    goal_args: dict[str, Any],
+    started_by: str = "agent",
+) -> dict[str, Any]:
+    """Record a new cross-repo intent without executing steps."""
+    from agent_readiness.ontology.runtime import record_intent as _impl
+
+    return _impl(
+        Path(path).expanduser().resolve(),
+        intent_type,
+        goal_args,
+        started_by,
+    )
+
+
+def advance_intent(
+    path: str,
+    intent_id: str,
+    step_id: str,
+    dry_run: bool = True,
+) -> dict[str, Any]:
+    """Advance one intent step (dry-run by default)."""
+    from agent_readiness.ontology.runtime import advance_intent as _impl
+
+    return _impl(
+        Path(path).expanduser().resolve(),
+        intent_id,
+        step_id,
+        dry_run=dry_run,
+    )
+
+
+def query_intent(path: str, intent_id: str) -> dict[str, Any]:
+    """Query consolidated intent state from the ledger."""
+    from agent_readiness.ontology.runtime import query_intent as _impl
+
+    return _impl(Path(path).expanduser().resolve(), intent_id)
+
+
+def list_active_intents(path: str) -> dict[str, Any]:
+    """List intents that still have pending steps."""
+    from agent_readiness.ontology.runtime import list_active_intents as _impl
+
+    return {"intents": _impl(Path(path).expanduser().resolve())}
+
+
 TOOL_REGISTRY: dict[str, Any] = {
     "bootstrap_init": bootstrap_init,
     "bootstrap_propose_object_instances": bootstrap_propose_object_instances,
@@ -209,6 +274,11 @@ TOOL_REGISTRY: dict[str, Any] = {
     "which_interfaces": which_interfaces,
     "list_functions": list_functions,
     "invoke_function": invoke_function,
+    "apply_action": apply_action,
+    "record_intent": record_intent,
+    "advance_intent": advance_intent,
+    "query_intent": query_intent,
+    "list_active_intents": list_active_intents,
 }
 
 _TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -240,6 +310,11 @@ _TOOL_DESCRIPTIONS: dict[str, str] = {
         "Return declared FunctionType definitions and implementation status."
     ),
     "invoke_function": "Invoke an ontology function implementation.",
+    "apply_action": "Apply a declared ActionType (dry-run by default).",
+    "record_intent": "Record a new cross-repo intent without executing steps.",
+    "advance_intent": "Advance one intent step (dry-run by default).",
+    "query_intent": "Query consolidated intent state from the ledger.",
+    "list_active_intents": "List intents that still have pending steps.",
 }
 
 _TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
@@ -350,6 +425,49 @@ _TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             "arguments": {"type": "object", "default": {}},
         },
         "required": ["path", "function_name"],
+    },
+    "apply_action": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "action_id": {"type": "string"},
+            "args": {"type": "object", "default": {}},
+            "dry_run": {"type": "boolean", "default": True},
+        },
+        "required": ["path", "action_id"],
+    },
+    "record_intent": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "intent_type": {"type": "string"},
+            "goal_args": {"type": "object"},
+            "started_by": {"type": "string", "default": "agent"},
+        },
+        "required": ["path", "intent_type", "goal_args"],
+    },
+    "advance_intent": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "intent_id": {"type": "string"},
+            "step_id": {"type": "string"},
+            "dry_run": {"type": "boolean", "default": True},
+        },
+        "required": ["path", "intent_id", "step_id"],
+    },
+    "query_intent": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "intent_id": {"type": "string"},
+        },
+        "required": ["path", "intent_id"],
+    },
+    "list_active_intents": {
+        "type": "object",
+        "properties": {"path": {"type": "string"}},
+        "required": ["path"],
     },
 }
 
@@ -468,6 +586,52 @@ def serve(transport: str = "stdio") -> None:
             indent=2,
         )
 
+    @server.tool(name="apply_action")
+    def apply_action_tool(
+        path: str,
+        action_id: str,
+        args: dict[str, Any] | None = None,
+        dry_run: bool = True,
+    ) -> str:
+        """Apply a declared ActionType (dry-run by default)."""
+        return json.dumps(apply_action(path, action_id, args=args, dry_run=dry_run), indent=2)
+
+    @server.tool(name="record_intent")
+    def record_intent_tool(
+        path: str,
+        intent_type: str,
+        goal_args: dict[str, Any],
+        started_by: str = "agent",
+    ) -> str:
+        """Record a new cross-repo intent without executing steps."""
+        return json.dumps(
+            record_intent(path, intent_type, goal_args, started_by),
+            indent=2,
+        )
+
+    @server.tool(name="advance_intent")
+    def advance_intent_tool(
+        path: str,
+        intent_id: str,
+        step_id: str,
+        dry_run: bool = True,
+    ) -> str:
+        """Advance one intent step (dry-run by default)."""
+        return json.dumps(
+            advance_intent(path, intent_id, step_id, dry_run=dry_run),
+            indent=2,
+        )
+
+    @server.tool(name="query_intent")
+    def query_intent_tool(path: str, intent_id: str) -> str:
+        """Query consolidated intent state from the ledger."""
+        return json.dumps(query_intent(path, intent_id), indent=2)
+
+    @server.tool(name="list_active_intents")
+    def list_active_intents_tool(path: str) -> str:
+        """List intents that still have pending steps."""
+        return json.dumps(list_active_intents(path), indent=2)
+
     if transport != "stdio":
         raise ValueError(f"unsupported transport: {transport!r}")
     server.run()
@@ -477,6 +641,8 @@ __all__ = [
     "TOOL_REGISTRY",
     "_TOOL_DESCRIPTIONS",
     "_TOOL_SCHEMAS",
+    "advance_intent",
+    "apply_action",
     "bootstrap_init",
     "bootstrap_propose_action_intent_types",
     "bootstrap_propose_function_implementations",
@@ -485,11 +651,14 @@ __all__ = [
     "bootstrap_propose_object_instances",
     "get_object",
     "invoke_function",
+    "list_active_intents",
     "list_functions",
     "list_interfaces",
     "list_links",
     "list_object_types",
+    "query_intent",
     "query_objects",
+    "record_intent",
     "serve",
     "which_interfaces",
 ]

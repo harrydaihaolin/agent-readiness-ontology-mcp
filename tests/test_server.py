@@ -29,7 +29,19 @@ def test_registry_has_eight_runtime_tools():
         "invoke_function",
     }
     assert runtime.issubset(set(TOOL_REGISTRY))
-    assert len(TOOL_REGISTRY) == 14
+    assert len(TOOL_REGISTRY) >= 14
+
+
+def test_registry_has_five_action_tools():
+    action = {
+        "apply_action",
+        "record_intent",
+        "advance_intent",
+        "query_intent",
+        "list_active_intents",
+    }
+    assert action.issubset(set(TOOL_REGISTRY))
+    assert len(TOOL_REGISTRY) == 19
 
 
 def test_registry_entries_are_callable():
