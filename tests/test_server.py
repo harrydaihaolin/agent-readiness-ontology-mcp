@@ -1,0 +1,35 @@
+"""Server-level smoke tests. Tool implementations are exercised by the
+scanner's bootstrap unit tests; here we only verify the MCP plumbing."""
+from __future__ import annotations
+
+from agent_readiness_ontology_mcp.server import TOOL_REGISTRY
+
+
+def test_registry_has_six_bootstrap_tools():
+    expected = {
+        "bootstrap_init",
+        "bootstrap_propose_object_instances",
+        "bootstrap_propose_link_instances",
+        "bootstrap_propose_interface_claims",
+        "bootstrap_propose_function_implementations",
+        "bootstrap_propose_action_intent_types",
+    }
+    assert set(TOOL_REGISTRY) == expected
+
+
+def test_registry_entries_are_callable():
+    for name, fn in TOOL_REGISTRY.items():
+        assert callable(fn), f"{name} not callable"
+
+
+def test_bootstrap_init_returns_dict(tmp_path):
+    template = (
+        "/Users/haolin.dai/Documents/agent-readiness_project/"
+        "agent-readiness-manifest/exemplar/ontology"
+    )
+    # Call the underlying library directly with manifest_template; the MCP
+    # wrapper uses the default template path, which may differ between hosts.
+    from agent_readiness.ontology.bootstrap import init_ontology
+    from pathlib import Path
+    report = init_ontology(tmp_path, profile="workspace", manifest_template=Path(template))
+    assert report.files_written > 0

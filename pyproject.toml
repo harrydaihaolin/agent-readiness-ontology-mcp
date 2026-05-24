@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-readiness-ontology-mcp"
+version = "0.1.0"
+description = "MCP server exposing the agent-readiness ontology bootstrap + runtime tools to coding agents."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Harry Dai" }]
+keywords = ["mcp", "agents", "agent-readiness", "ontology", "claude", "cursor"]
+dependencies = [
+    "agent-readiness>=2.9.0",
+    "agent-readiness-insights-protocol>=0.7.0,<0.8.0",
+    "mcp>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+]
+
+[project.scripts]
+agent-readiness-ontology-mcp = "agent_readiness_ontology_mcp.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_readiness_ontology_mcp"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_mode = "auto"
