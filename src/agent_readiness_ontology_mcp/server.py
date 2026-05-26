@@ -285,6 +285,83 @@ def ontology_drift_propose_pr(
     }
 
 
+def reason_over_ontology(
+    path: str,
+    rule_id: str | None = None,
+    ontology_root: str | None = None,
+) -> dict[str, Any]:
+    """Run the deterministic forward chainer over the workspace ontology.
+
+    Bundle C of the 2026-05-26 ontology-driven-agent design. Thin
+    MCP wrapper around :func:`agent_readiness.ontology.reasoning.run_inference`
+    — loads the ontology graph (from ``ontology_root`` when given,
+    else ``<path>/ontology``, falling back to
+    ``<path>/agent-readiness-manifest/ontology``), runs every
+    registered inference evaluator (or the named one via
+    ``rule_id``), and returns derived violations as a JSON envelope.
+
+    Args:
+        path: Workspace root. Used for ontology_root discovery when
+            no explicit override is supplied.
+        rule_id: Optional ``ontology.inference.<name>`` filter.
+            When omitted every registered evaluator runs.
+        ontology_root: Explicit override for the ontology directory.
+            Use this when the workspace layout doesn't match either
+            of the default discovery paths.
+
+    Returns:
+        ``{"ontology_root": str, "rule_filter": str | None,
+        "registered_rules": list[str], "violations": list[dict]}``
+        where each violation has ``rule_id``, ``detail``,
+        ``severity``, and optionally ``subject_id`` (omitted when
+        ``None`` so the envelope stays tight).
+
+    The tool is read-only — it loads the ratified ontology and
+    derives facts. It never mutates ``ontology/`` or any manifest.
+    Agents that want to *act* on a derived violation should pipe the
+    result into the regular ``apply_top_action`` flow once the
+    corresponding ``ontology.inference.*`` YAML rule fires from a
+    ``scan_repo`` invocation.
+    """
+    from agent_readiness.ontology import load_ontology
+    from agent_readiness.ontology.reasoning import (
+        REGISTRY,
+        run_inference,
+        violation_to_dict,
+    )
+
+    workspace = Path(path).expanduser().resolve()
+    if ontology_root is not None:
+        root = Path(ontology_root).expanduser().resolve()
+    else:
+        candidate_in_repo = workspace / "ontology"
+        candidate_umbrella = workspace / "agent-readiness-manifest" / "ontology"
+        if candidate_in_repo.is_dir():
+            root = candidate_in_repo
+        elif candidate_umbrella.is_dir():
+            root = candidate_umbrella
+        else:
+            return {
+                "ontology_root": None,
+                "rule_filter": rule_id,
+                "registered_rules": sorted(REGISTRY.evaluators.keys()),
+                "violations": [],
+                "warning": (
+                    f"no ontology/ found at {candidate_in_repo} or "
+                    f"{candidate_umbrella}; nothing to reason over"
+                ),
+            }
+
+    ont = load_ontology(root)
+    violations = run_inference(ont, rule_filter=rule_id)
+    return {
+        "ontology_root": str(root),
+        "rule_filter": rule_id,
+        "registered_rules": sorted(REGISTRY.evaluators.keys()),
+        "violations": [violation_to_dict(v) for v in violations],
+    }
+
+
 TOOL_REGISTRY: dict[str, Any] = {
     "bootstrap_init": bootstrap_init,
     "bootstrap_propose_object_instances": bootstrap_propose_object_instances,
@@ -306,6 +383,7 @@ TOOL_REGISTRY: dict[str, Any] = {
     "query_intent": query_intent,
     "list_active_intents": list_active_intents,
     "ontology_drift_propose_pr": ontology_drift_propose_pr,
+    "reason_over_ontology": reason_over_ontology,
 }
 
 _TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -344,6 +422,12 @@ _TOOL_DESCRIPTIONS: dict[str, str] = {
     "list_active_intents": "List intents that still have pending steps.",
     "ontology_drift_propose_pr": (
         "Compute drift then propose a PR against the manifest repo (dry-run by default)."
+    ),
+    "reason_over_ontology": (
+        "Run the deterministic forward chainer over the workspace ontology graph; "
+        "return derived violations (cycles, missing interface preconditions, version "
+        "skew). Read-only — never mutates the manifest. Bundle C / agent-readiness "
+        "v3.3.0."
     ),
 }
 
@@ -508,6 +592,15 @@ _TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             "skip_gh": {"type": "boolean", "default": True},
         },
         "required": ["path", "manifest"],
+    },
+    "reason_over_ontology": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "rule_id": {"type": "string"},
+            "ontology_root": {"type": "string"},
+        },
+        "required": ["path"],
     },
 }
 
@@ -685,6 +778,18 @@ def serve(transport: str = "stdio") -> None:
             indent=2,
         )
 
+    @server.tool(name="reason_over_ontology")
+    def reason_over_ontology_tool(
+        path: str,
+        rule_id: str | None = None,
+        ontology_root: str | None = None,
+    ) -> str:
+        """Run the deterministic forward chainer over the workspace ontology graph."""
+        return json.dumps(
+            reason_over_ontology(path, rule_id=rule_id, ontology_root=ontology_root),
+            indent=2,
+        )
+
     if transport != "stdio":
         raise ValueError(f"unsupported transport: {transport!r}")
     server.run()
@@ -712,6 +817,7 @@ __all__ = [
     "ontology_drift_propose_pr",
     "query_intent",
     "query_objects",
+    "reason_over_ontology",
     "record_intent",
     "serve",
     "which_interfaces",
