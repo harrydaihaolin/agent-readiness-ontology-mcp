@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agent-readiness-ontology-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "MCP server exposing the agent-readiness ontology bootstrap + runtime tools to coding agents."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,8 +12,8 @@ license = { text = "MIT" }
 authors = [{ name = "Harry Dai" }]
 keywords = ["mcp", "agents", "agent-readiness", "ontology", "claude", "cursor"]
 dependencies = [
-    "agent-readiness>=2.9.0",
-    "agent-readiness-insights-protocol>=0.7.0,<0.8.0",
+    "agent-readiness>=3.3.0,<4.0.0",
+    "agent-readiness-insights-protocol>=0.10.0,<0.11.0",
     "mcp>=1.0.0",
 ]
 
